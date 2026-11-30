@@ -5,7 +5,7 @@ Use os prompts em **Pergunte ao Tutor** para testar como o Olimpio orienta o est
 ## Preparação
 
 1. Comece com uma sessão nova e use dados fictícios. Para testar uma continuação, envie as mensagens na ordem indicada e permaneça na mesma conversa.
-2. Faça uma rodada com o Gemini configurado e outra com o backend iniciado sem chave. Use `OLIMPIO_TUTOR_OBI="" python3 -m obi_tutor.api` para a segunda rodada. O valor vazio no ambiente tem precedência sobre o `.env`. [Configuração do tutor](integracao.md#tutor-e-contingência)
+2. Faça uma rodada com o Claude configurado e outra com o backend iniciado sem chave. Use `OLIMPIO_TUTOR_OBI_KEY="" python3 -m obi_tutor.api` para a segunda rodada. O valor vazio no ambiente tem precedência sobre o `.env`. [Configuração do tutor](integracao.md#tutor-e-contingência)
 3. Anote o contexto, o prompt, a resposta observada e o que aconteceu na interface. Compare os pontos e os acertos independentes antes e depois de conversar. Avalie a correção e a utilidade da resposta, pois a redação pode variar.
 
 ## Missão dos 135 minutos
@@ -65,4 +65,4 @@ Abra **Pergunte ao Tutor** pelo menu. Escolha um caso de cada grupo ou use os pr
 
 ## O que conferir na contingência
 
-Sem o Gemini, confira a pista e a explicação direta da missão dos 135 minutos e a explicação da questão 5 no diagnóstico. Para testar o contexto de código no chat geral, envie o bloco do acumulador e pergunte **“Nesse código, o que muda na linha 3?”**. A orientação local pode indicar o que acompanhar nessa linha e retomar o trecho. A contingência tem cobertura parcial para perguntas abertas e variações numéricas. Aplique os resultados numéricos esperados como referência ao avaliar respostas que fazem o cálculo. [Modelo pedagógico](modelo-pedagogico.md#7-integração-opcional-de-llm)
+Sem o Claude, confira a pista e a explicação direta da missão dos 135 minutos e a explicação da questão 5 no diagnóstico. Para testar o contexto de código no chat geral, envie o bloco do acumulador e pergunte **“Nesse código, o que muda na linha 3?”**. A orientação local pode indicar o que acompanhar nessa linha e retomar o trecho. A contingência tem cobertura parcial para perguntas abertas e variações numéricas. Aplique os resultados numéricos esperados como referência ao avaliar respostas que fazem o cálculo. [Modelo pedagógico](modelo-pedagogico.md#7-integração-opcional-de-llm)

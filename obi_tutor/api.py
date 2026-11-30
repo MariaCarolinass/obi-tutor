@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import secrets
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -9,10 +10,14 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 from obi_tutor.dominio import Dominio
+from obi_tutor.moderacao import contem_dados_no_reporte
 from obi_tutor.sessao import Sessao
 
 
 PASTA_FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+MOTIVOS_REPORTE = {"conteudo", "incorreto", "tecnico", "outro"}
+LIMITE_DESCRICAO_REPORTE = 500
+LOGGER = logging.getLogger(__name__)
 
 
 class ServidorTutor(ThreadingHTTPServer):
@@ -149,7 +154,40 @@ class Handler(SimpleHTTPRequestHandler):
             contexto = dados.get("context", "geral")
             if not isinstance(contexto, str):
                 raise ValueError("Contexto de conversa inválido.")
-            return sessao.conversar(texto.strip(), contexto, dados.get("questionId"))
+            resultado = sessao.conversar(texto.strip(), contexto, dados.get("questionId"))
+            if origem := resultado.get("moderation"):
+                LOGGER.warning("Moderacao do chat | origem=%s | contexto=%s", origem, contexto)
+            return resultado
+
+        if acao == "report":
+            contexto = dados.get("context")
+            motivo = dados.get("reason")
+            if not isinstance(contexto, str):
+                raise ValueError("Contexto de conversa inválido.")
+            questao = dominio.questoes.get(contexto)
+            if contexto not in {"geral", "diagnostico"} and (
+                not questao or questao["tipo"] == "diagnostico"
+            ):
+                raise ValueError("Contexto de conversa desconhecido.")
+            if not isinstance(motivo, str) or motivo not in MOTIVOS_REPORTE:
+                raise ValueError("Motivo de reporte inválido.")
+            if dados.keys() - {"action", "context", "reason", "description", "requestId"}:
+                raise ValueError("Campos do reporte inválidos.")
+            descricao = dados.get("description", "")
+            if not isinstance(descricao, str) or len(descricao) > LIMITE_DESCRICAO_REPORTE:
+                raise ValueError("A descrição deve ter até 500 caracteres.")
+            descricao = " ".join(descricao.split())
+            descricao = "".join(caractere for caractere in descricao if caractere.isprintable())
+            if motivo == "outro" and not descricao:
+                raise ValueError("Descreva o que aconteceu para enviar a opção Outro problema.")
+            if contem_dados_no_reporte(descricao):
+                raise ValueError("Retire dados pessoais ou credenciais da descrição e tente novamente.")
+            protocolo = secrets.token_hex(8)
+            registro = f"Reporte do chat | protocolo={protocolo} | contexto={contexto} | motivo={motivo}"
+            if descricao:
+                registro += f" | descricao={json.dumps(descricao, ensure_ascii=False)}"
+            LOGGER.warning("%s", registro)
+            return {"reportId": protocolo}
 
         questao = dominio.questoes.get(dados.get("questionId"))
         if questao is None:

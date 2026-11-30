@@ -1,9 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Answer, Catalog, Help, LearningState } from "@/lib/learning";
-import { LearningContext, type Message } from "./learning-context";
+import { LearningContext, type Message, type ReportReason } from "./learning-context";
 
 type Session = { id: string; catalog: Catalog; state: LearningState };
+
+class RequestValidationError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 async function request<T>(path: string, method: string, id?: string, body?: object): Promise<T> {
   const response = await fetch(path, {
@@ -15,7 +24,12 @@ async function request<T>(path: string, method: string, id?: string, body?: obje
     ...(body && { body: JSON.stringify(body) }),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(response.status === 410 ? data.error : "Falha na solicitação.");
+  if (!response.ok) {
+    if ([400, 410].includes(response.status) && typeof data.error === "string") {
+      throw new RequestValidationError(response.status, data.error);
+    }
+    throw new Error("Falha na solicitação.");
+  }
   return data as T;
 }
 
@@ -69,7 +83,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
         return await operation();
       } catch (err) {
         const message =
-          err instanceof Error && err.message.startsWith("A sessão expirou")
+          err instanceof RequestValidationError && err.status === 410
             ? err.message
             : "Não foi possível concluir a ação. Tente novamente.";
         setError(message);
@@ -83,22 +97,31 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     return result;
   }
 
-  async function action<T>(body: object, enqueue = false) {
+  async function action<T>(
+    body: object,
+    enqueue = false,
+    onValidationError?: (message: string) => T,
+  ) {
     if (!session) return undefined;
     return run(async () => {
       const retry = JSON.stringify(body);
       if (retry !== latest.current.retry) {
         latest.current = { id: latest.current.id + 1, retry };
       }
-      const { result, state } = await request<{ result: T; state: LearningState }>(
+      const response = await request<{ result: T; state: LearningState }>(
         "/api/session/action",
         "POST",
         session.id,
         { requestId: latest.current.id, ...body },
-      );
+      ).catch((err: unknown) => {
+        if (onValidationError && err instanceof RequestValidationError && err.status === 400) {
+          return { result: onValidationError(err.message) };
+        }
+        throw err;
+      });
       latest.current.retry = "";
-      setSession({ ...session, state });
-      return result;
+      if ("state" in response) setSession({ ...session, state: response.state });
+      return response.result;
     }, enqueue);
   }
 
@@ -106,6 +129,12 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     action<Answer>({ action: "answer", questionId, optionId });
   const help = async (questionId: string, kind: Help) =>
     (await action<{ message: string }>({ action: "help", questionId, kind }))?.message;
+  const report = (context: string, reason: ReportReason, description: string) =>
+    action<{ reportId?: string; error?: string }>(
+      { action: "report", context, reason, description },
+      true,
+      (error) => ({ error }),
+    );
   const send = (text: string, context: string) => {
     const trimmed = text.trim();
     if (!session || !trimmed || trimmed.length > 2000) return false;
@@ -118,23 +147,26 @@ export function LearningProvider({ children }: { children: ReactNode }) {
         { role: "tutor", text: "Aguardando resposta…", pendingId: id },
       ],
     }));
-    void action<Omit<Message, "role">>({ action: "chat", text: trimmed, context }, true).then(
-      (reply) => {
-        const message: Message = reply
-          ? { role: "tutor", ...reply }
-          : {
-              role: "tutor",
-              text: "A resposta falhou. Você pode reenviar a pergunta.",
-              quiet: true,
-            };
-        setConversations((threads) => ({
-          ...threads,
-          [context]: (threads[context] ?? []).map((item) =>
-            item.pendingId === id ? message : item,
-          ),
-        }));
-      },
-    );
+    type ChatReply = Omit<Message, "role"> & { moderation?: "input" | "output" };
+    void action<ChatReply>({ action: "chat", text: trimmed, context }, true).then((reply) => {
+      const message: Message = reply
+        ? { role: "tutor", ...reply }
+        : {
+            role: "tutor",
+            text: "A resposta falhou. Você pode reenviar a pergunta.",
+            quiet: true,
+          };
+      setConversations((threads) => ({
+        ...threads,
+        [context]: (threads[context] ?? []).map((item, index, messages) => {
+          if (item.pendingId === id) return message;
+          if (reply?.moderation === "input" && messages[index + 1]?.pendingId === id) {
+            return { role: "student", text: "Mensagem bloqueada pela moderação." };
+          }
+          return item;
+        }),
+      }));
+    });
     return true;
   };
 
@@ -164,17 +196,23 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     }));
 
   if (!session) {
+    if (!ended && !error) {
+      return (
+        <main className="app-startup">
+          <progress aria-hidden="true" />
+          <h1>Conectando ao OBI Tutor…</h1>
+          <p role="status">Isso pode levar cerca de um minuto.</p>
+        </main>
+      );
+    }
     return (
       <main className="study-page">
         <div className="empty-state">
           <h1>{ended ? "Sessão encerrada" : "OBI Tutor"}</h1>
           {error && <p role="alert">{error}</p>}
-          {!ended && !error && <p role="status">Conectando ao tutor…</p>}
-          {(ended || error) && (
-            <Button disabled={busy} onClick={() => void reset()}>
-              {ended ? "Iniciar nova sessão" : "Tentar novamente"}
-            </Button>
-          )}
+          <Button disabled={busy} onClick={() => void reset()}>
+            {ended ? "Iniciar nova sessão" : "Tentar novamente"}
+          </Button>
         </div>
       </main>
     );
@@ -193,6 +231,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
         end,
         conversations,
         send,
+        report,
       }}
     >
       {error && (

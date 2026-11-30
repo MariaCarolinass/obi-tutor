@@ -4,9 +4,51 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      body {
+        margin: 0;
+      }
+
+      .app-startup {
+        box-sizing: border-box;
+        min-height: 100vh;
+        display: grid;
+        align-content: center;
+        justify-items: center;
+        gap: 0.75rem;
+        padding: 1.5rem;
+        text-align: center;
+        background: #faf8f1;
+        color: #26231c;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+      }
+
+      .app-startup h1,
+      .app-startup p {
+        margin: 0;
+      }
+
+      .app-startup h1 {
+        font-size: 1.5rem;
+        font-weight: 700;
+      }
+
+      .app-startup progress {
+        width: 7rem;
+        accent-color: #805408;
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="app-startup">
+        <progress aria-hidden="true"></progress>
+        <h1>Conectando ao OBI Tutor…</h1>
+        <p role="status">Isso pode levar cerca de um minuto.</p>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -6,7 +6,7 @@ import { getRouter } from "@/router";
 
 let backend: ChildProcess;
 beforeAll(async () => {
-  const env = { ...process.env, OLIMPIO_TUTOR_OBI: "" };
+  const env = { ...process.env, OLIMPIO_TUTOR_OBI_KEY: "" };
   backend = spawn("python3", ["-m", "obi_tutor.api", "--port", "0"], { cwd: "..", env });
   const base = await new Promise<string>((resolve, reject) => {
     backend.on("error", reject);
@@ -25,6 +25,34 @@ beforeAll(async () => {
 afterAll(() => {
   backend?.kill();
   vi.unstubAllGlobals();
+});
+
+it("shows startup feedback while the initial study session is connecting", async () => {
+  const fetchSession = globalThis.fetch;
+  let resolveConnection!: () => void;
+  const connection = new Promise<void>((resolve) => {
+    resolveConnection = resolve;
+  });
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementationOnce(async (url, init) => {
+    await connection;
+    return fetchSession(url, init);
+  });
+
+  try {
+    const router = getRouter(createMemoryHistory({ initialEntries: ["/"] }));
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByRole("heading", { name: "Conectando ao OBI Tutor…" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Isso pode levar cerca de um minuto.");
+
+    resolveConnection();
+    expect(
+      await screen.findByRole("heading", { name: "Treine para a OBI com seu tutor." }),
+    ).toBeVisible();
+    expect(screen.queryByText("Conectando ao OBI Tutor…")).not.toBeInTheDocument();
+  } finally {
+    resolveConnection();
+    fetchMock.mockRestore();
+  }
 });
 
 it("offers diagnostic from the home page and preserves learning and chat when navigating", async () => {
@@ -92,6 +120,36 @@ it("offers diagnostic from the home page and preserves learning and chat when na
   expect(within(updated).getByRole("progressbar")).toHaveAttribute("value", "25");
   expect(within(updated).getByText("2 de 2", { exact: true })).toBeVisible();
   expect(within(updated).getByText("Para dominar, ainda precisa de 15 pontos.")).toBeVisible();
+});
+
+it("discloses AI use, hides blocked messages and acknowledges a report", async () => {
+  const router = getRouter(createMemoryHistory({ initialEntries: ["/tutor"] }));
+  render(<RouterProvider router={router} />);
+
+  expect(await screen.findByText("Olimpio usa inteligência artificial.")).toBeVisible();
+  const question = screen.getByRole("textbox", { name: "Sua pergunta" });
+  expect(question).toHaveAccessibleDescription(/respostas podem conter erros/);
+  const privateText = "Meu e-mail é aluno@example.com.";
+  fireEvent.change(question, { target: { value: privateText } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pergunta" }));
+  expect(await screen.findByText("Mensagem bloqueada pela moderação.")).toBeVisible();
+  expect(screen.queryByText(privateText)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByText("Reportar problema"));
+  fireEvent.change(screen.getByLabelText("Motivo do reporte"), { target: { value: "outro" } });
+  const description = screen.getByRole("textbox", { name: /O que aconteceu\?/ });
+  const submit = screen.getByRole("button", { name: "Enviar reporte" });
+  expect(description).toBeRequired();
+  expect(description).toHaveAccessibleDescription(/Evite incluir nomes/);
+  expect(submit).toBeDisabled();
+  fireEvent.change(description, { target: { value: "Contato: aluno@example.com." } });
+  fireEvent.click(submit);
+  expect(await screen.findByText(/Retire dados pessoais ou credenciais/)).toBeVisible();
+  expect(description).toHaveValue("Contato: aluno@example.com.");
+  fireEvent.change(description, { target: { value: "O botão não respondeu." } });
+  fireEvent.click(submit);
+  expect(await screen.findByText(/^Reporte recebido\. Protocolo [a-f0-9]{16}\.$/)).toBeVisible();
+  expect(description).toHaveValue("");
 });
 
 it("shows the next recommendation and lets the student reset the session", async () => {

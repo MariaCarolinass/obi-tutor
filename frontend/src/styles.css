@@ -1256,12 +1256,6 @@ h3 {
   height: 45px;
   width: 45px;
 }
-.chat-disclaimer {
-  font-size: 9px;
-  text-align: center;
-  color: var(--muted-foreground);
-  padding: 0 14px 16px;
-}
 .chat-suggestions {
   border-left: 1px solid var(--border);
   padding-left: 22px;
@@ -1623,9 +1617,6 @@ h3 {
   }
   .chat-form {
     padding: 15px 0;
-  }
-  .chat-disclaimer {
-    padding: 0;
   }
   .message-body {
     max-width: 86%;
