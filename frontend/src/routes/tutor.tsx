@@ -4,7 +4,12 @@ import { ArrowRight, BookOpen, Send, Sparkles } from "lucide-react";
 import tutorIllustration from "@/assets/obi-learning-red.webp";
 import { PageHeading, TutorIcon } from "@/components/app-shell";
 import { Button } from "@/components/ui/button";
-import { tutorName, useLearning, type Message } from "@/components/learning-context";
+import {
+  tutorName,
+  useLearning,
+  type Message,
+  type ReportReason,
+} from "@/components/learning-context";
 import { pageMeta } from "@/lib/page-meta";
 
 export const Route = createFileRoute("/tutor")({
@@ -31,6 +36,12 @@ const missionSuggestions = [
 ];
 const welcome = `Oi! Sou o ${tutorName}, seu tutor para a OBI. Posso ajudar você a praticar Python e se preparar para as provas de programação. Me conte o que você quer aprender ou em que parte travou. Podemos começar com um exemplo pequeno e pensar juntos no próximo passo.`;
 const emptyConversation: Message[] = [];
+const reportReasons: Record<ReportReason, string> = {
+  conteudo: "Conteúdo inadequado ou preocupante",
+  incorreto: "Informação incorreta",
+  tecnico: "Problema técnico",
+  outro: "Outro problema",
+};
 
 function Tutor() {
   const { contexto } = Route.useSearch();
@@ -67,10 +78,13 @@ function TutorChat({
   greeting: string;
   prompts: string[];
 }) {
-  const { conversations, send, busy, end, state } = useLearning();
+  const { conversations, send, busy, end, state, report } = useLearning();
   const messages = conversations[context] ?? emptyConversation;
   const opening: Message = { role: "tutor", text: greeting, quiet: context !== "geral" };
   const [text, setText] = useState("");
+  const [reportReason, setReportReason] = useState<ReportReason>("conteudo");
+  const [reporting, setReporting] = useState(false);
+  const [reportId, setReportId] = useState<string>();
   const history = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = history.current;
@@ -89,6 +103,13 @@ function TutorChat({
   const submit = () => {
     if (send(text, context)) setText("");
   };
+  const submitReport = async () => {
+    setReporting(true);
+    setReportId(undefined);
+    const id = await report(context, reportReason);
+    setReportId(id);
+    setReporting(false);
+  };
   return (
     <>
       <PageHeading
@@ -105,6 +126,10 @@ function TutorChat({
               <p>Seu tutor para a OBI</p>
             </div>
           </header>
+          <p className="chat-ai-notice" id="chat-ai-notice">
+            <strong>Olimpio usa inteligência artificial.</strong> As respostas podem conter erros.
+            Use o chat para estudar Python e a OBI. Evite enviar dados pessoais.
+          </p>
           <div
             className="messages"
             ref={history}
@@ -188,6 +213,7 @@ function TutorChat({
           >
             <textarea
               aria-label="Sua pergunta"
+              aria-describedby="chat-ai-notice"
               placeholder="O que você gostaria de entender melhor?"
               maxLength={2000}
               value={text}
@@ -203,7 +229,34 @@ function TutorChat({
               <Send />
             </Button>
           </form>
-          <p className="chat-disclaimer">Evite enviar dados pessoais.</p>
+          <details className="chat-report">
+            <summary>Reportar problema</summary>
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void submitReport();
+              }}
+            >
+              <p>O reporte envia o motivo e o contexto da atividade, sem o texto da conversa.</p>
+              <label>
+                Motivo do reporte
+                <select
+                  value={reportReason}
+                  onChange={(event) => setReportReason(event.target.value as ReportReason)}
+                >
+                  {Object.entries(reportReasons).map(([reason, label]) => (
+                    <option key={reason} value={reason}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <Button type="submit" variant="outline" size="sm" disabled={reporting}>
+                {reporting ? "Enviando…" : "Enviar reporte"}
+              </Button>
+              {reportId && <p role="status">Reporte recebido. Protocolo {reportId}.</p>}
+            </form>
+          </details>
         </section>
         <aside className="chat-suggestions">
           <h3>

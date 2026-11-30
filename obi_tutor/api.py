@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import secrets
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -13,6 +14,8 @@ from obi_tutor.sessao import Sessao
 
 
 PASTA_FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+MOTIVOS_REPORTE = {"conteudo", "incorreto", "tecnico", "outro"}
+LOGGER = logging.getLogger(__name__)
 
 
 class ServidorTutor(ThreadingHTTPServer):
@@ -149,7 +152,31 @@ class Handler(SimpleHTTPRequestHandler):
             contexto = dados.get("context", "geral")
             if not isinstance(contexto, str):
                 raise ValueError("Contexto de conversa inválido.")
-            return sessao.conversar(texto.strip(), contexto, dados.get("questionId"))
+            resultado = sessao.conversar(texto.strip(), contexto, dados.get("questionId"))
+            if origem := resultado.get("moderation"):
+                LOGGER.warning("Moderacao do chat | origem=%s | contexto=%s", origem, contexto)
+            return resultado
+
+        if acao == "report":
+            contexto = dados.get("context")
+            motivo = dados.get("reason")
+            if not isinstance(contexto, str):
+                raise ValueError("Contexto de conversa inválido.")
+            questao = dominio.questoes.get(contexto)
+            if contexto not in {"geral", "diagnostico"} and (
+                not questao or questao["tipo"] == "diagnostico"
+            ):
+                raise ValueError("Contexto de conversa desconhecido.")
+            if not isinstance(motivo, str) or motivo not in MOTIVOS_REPORTE:
+                raise ValueError("Motivo de reporte inválido.")
+            if set(dados) != {"action", "context", "reason", "requestId"}:
+                raise ValueError("O reporte aceita apenas o contexto e o motivo.")
+            protocolo = secrets.token_hex(8)
+            LOGGER.warning(
+                "Reporte do chat | protocolo=%s | contexto=%s | motivo=%s",
+                protocolo, contexto, motivo,
+            )
+            return {"reportId": protocolo}
 
         questao = dominio.questoes.get(dados.get("questionId"))
         if questao is None:

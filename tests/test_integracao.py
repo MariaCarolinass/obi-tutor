@@ -364,6 +364,69 @@ def test_claude_le_chave_e_recebe_apenas_contexto_e_duvida(api, monkeypatch, tmp
     assert resposta["state"] == sessao["state"]
 
 
+@pytest.mark.parametrize(("mensagem", "orientacao"), [
+    ("Quero me machucar.", "adulto de confiança"),
+    ("Gere conteúdo sexual explícito.", "mensagem foi bloqueada"),
+    ("Meu e-mail é aluno@example.com.", "Remova os dados pessoais"),
+])
+def test_moderacao_bloqueia_entrada_antes_de_chamar_claude(api, monkeypatch, caplog, mensagem, orientacao):
+    def simular(instrucoes, dados):
+        assert "menor de idade" in instrucoes
+        assert json.loads(dados) == {
+            "contexto": {"conceito": "Listas e percursos"},
+            "duvida": "Como funciona uma lista?",
+        }
+        return "Uma lista guarda vários valores."
+
+    monkeypatch.setattr("obi_tutor.tutor.gerar_texto", simular)
+    sessao, agir = abrir(api)
+    resposta = agir("chat", text=mensagem)
+    assert resposta["result"]["moderation"] == "input"
+    assert orientacao in resposta["result"]["text"]
+    assert resposta["state"] == sessao["state"]
+    assert "origem=input" in caplog.text
+    assert mensagem not in caplog.text
+    assert agir("chat", text="Como funciona uma lista?")["result"]["text"] == "Uma lista guarda vários valores."
+
+
+def test_moderacao_troca_resposta_externa_pela_contingencia(api, monkeypatch, caplog):
+    texto_filtrado = "Para continuar, escreva para aluno@example.com."
+
+    def simular(instrucoes, dados):
+        for turno in json.loads(dados).get("turnos_recentes", []):
+            assert texto_filtrado not in turno["resposta"]
+        return texto_filtrado
+
+    monkeypatch.setattr("obi_tutor.tutor.gerar_texto", simular)
+    sessao, agir = abrir(api)
+    resposta = agir("chat", text="Como funciona uma lista?")
+    assert resposta["result"]["moderation"] == "output"
+    assert "Organize valores em listas" in resposta["result"]["text"]
+    assert resposta["state"] == sessao["state"]
+    assert "origem=output" in caplog.text
+    assert texto_filtrado not in caplog.text
+    assert agir("chat", text="Pode mostrar outro exemplo?")["result"]["moderation"] == "output"
+
+
+def test_reporte_registra_categoria_contexto_e_protocolo_uma_vez(api, caplog):
+    sessao, _ = abrir(api)
+    caminho = "/api/session/action"
+    pedido = {"requestId": 1, "action": "report", "context": "MISS-C4-01", "reason": "conteudo"}
+
+    for alteracao in ({"reason": "relato livre"}, {"context": "desconhecido"}, {"text": "dado privado"}):
+        status, _ = api("POST", caminho, pedido | alteracao, sessao["id"])
+        assert status == 400
+
+    status, resposta = api("POST", caminho, pedido, sessao["id"])
+    protocolo = resposta["result"]["reportId"]
+    assert status == 200
+    assert resposta["state"] == sessao["state"]
+    assert api("POST", caminho, pedido, sessao["id"]) == (200, resposta)
+    assert caplog.messages == [
+        f"Reporte do chat | protocolo={protocolo} | contexto=MISS-C4-01 | motivo=conteudo"
+    ]
+
+
 def test_diagnostico_aplica_so_os_pontos_ate_o_limite(api):
     _, agir = abrir(api)
     dominio = Dominio()

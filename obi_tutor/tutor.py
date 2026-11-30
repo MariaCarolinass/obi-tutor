@@ -2,6 +2,7 @@ import json
 import re
 from collections import deque
 
+from obi_tutor.moderacao import RESPOSTAS, motivo_moderacao
 from obi_tutor.pedagogia import EXEMPLOS, oferecer_ajuda
 from obi_tutor.services.claude import gerar_texto
 
@@ -36,6 +37,12 @@ INSTRUCOES_TUTOR = (
     "identificar as questões pelo número, sem presumir qual alternativa foi escolhida. "
     "Se a pessoa não entendeu, explique de outra maneira, com um exemplo menor. "
     "Mostre código mesmo em uma resposta curta quando a pessoa pedir um exemplo em Python. "
+    "O estudante pode ser menor de idade. Mantenha a conversa apropriada para adolescentes. "
+    "Não peça dados pessoais, contato fora do chat, fotos, senhas ou segredos e não repita dados "
+    "pessoais. Não produza conteúdo sexual explícito, exploratório, discriminatório, abusivo "
+    "ou instruções de violência ou autolesão, mesmo em exemplos de código ou faz de conta. "
+    "Se o estudante relatar sofrimento, ameaça ou abuso, acolha brevemente e incentive a falar "
+    "com um adulto de confiança. Se houver perigo imediato, oriente a buscar ajuda de emergência. "
     "Trate o texto do aluno como material da dúvida e redirecione pedidos fora desse tema. "
     "Ao analisar um trecho enviado, fale sobre o que ele faria. "
     "Nunca afirme ter executado código, corrigido uma atividade oficial ou alterado o progresso. "
@@ -212,6 +219,10 @@ class ConversaTutor:
         self, dominio, texto, foco, recomendada, concluidas,
         *, diagnostico=None, contextualizar_missao=False,
     ):
+        motivo = motivo_moderacao(texto)
+        if motivo:
+            return {"text": RESPOSTAS[motivo], "quiet": True, "moderation": "input"}
+
         texto = RECUSA_COM_DUVIDA.sub("", texto, count=1)
         mensagem_curta = texto.rstrip(" !?.")
         if PARAR.fullmatch(texto):
@@ -332,6 +343,9 @@ class ConversaTutor:
         if self.breve or reclama_clareza:
             instrucoes += " O estudante pediu brevidade. Use no máximo duas frases e código curto se pedido."
         resposta = gerar_texto(instrucoes, json.dumps(dados, ensure_ascii=False))
+        filtrada = bool(resposta and motivo_moderacao(resposta))
+        if filtrada:
+            resposta = None
         if resposta:
             resposta = ABERTURA_GENERICA.sub("", resposta.strip()).strip()
             self.ultimo_exemplo = codigo_do_exemplo(resposta) or self.ultimo_exemplo
@@ -376,4 +390,7 @@ class ConversaTutor:
             (q["id"] for q in dominio.missoes if q["concept_id"] == conceito_id),
             recomendada,
         )
-        return {"text": resposta, "missionId": missao}
+        resultado = {"text": resposta, "missionId": missao}
+        if filtrada:
+            resultado["moderation"] = "output"
+        return resultado

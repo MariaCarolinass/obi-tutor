@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { Answer, Catalog, Help, LearningState } from "@/lib/learning";
-import { LearningContext, type Message } from "./learning-context";
+import { LearningContext, type Message, type ReportReason } from "./learning-context";
 
 type Session = { id: string; catalog: Catalog; state: LearningState };
 
@@ -106,6 +106,8 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     action<Answer>({ action: "answer", questionId, optionId });
   const help = async (questionId: string, kind: Help) =>
     (await action<{ message: string }>({ action: "help", questionId, kind }))?.message;
+  const report = async (context: string, reason: ReportReason) =>
+    (await action<{ reportId: string }>({ action: "report", context, reason }, true))?.reportId;
   const send = (text: string, context: string) => {
     const trimmed = text.trim();
     if (!session || !trimmed || trimmed.length > 2000) return false;
@@ -118,23 +120,26 @@ export function LearningProvider({ children }: { children: ReactNode }) {
         { role: "tutor", text: "Aguardando resposta…", pendingId: id },
       ],
     }));
-    void action<Omit<Message, "role">>({ action: "chat", text: trimmed, context }, true).then(
-      (reply) => {
-        const message: Message = reply
-          ? { role: "tutor", ...reply }
-          : {
-              role: "tutor",
-              text: "A resposta falhou. Você pode reenviar a pergunta.",
-              quiet: true,
-            };
-        setConversations((threads) => ({
-          ...threads,
-          [context]: (threads[context] ?? []).map((item) =>
-            item.pendingId === id ? message : item,
-          ),
-        }));
-      },
-    );
+    type ChatReply = Omit<Message, "role"> & { moderation?: "input" | "output" };
+    void action<ChatReply>({ action: "chat", text: trimmed, context }, true).then((reply) => {
+      const message: Message = reply
+        ? { role: "tutor", ...reply }
+        : {
+            role: "tutor",
+            text: "A resposta falhou. Você pode reenviar a pergunta.",
+            quiet: true,
+          };
+      setConversations((threads) => ({
+        ...threads,
+        [context]: (threads[context] ?? []).map((item, index, messages) => {
+          if (item.pendingId === id) return message;
+          if (reply?.moderation === "input" && messages[index + 1]?.pendingId === id) {
+            return { role: "student", text: "Mensagem bloqueada pela moderação." };
+          }
+          return item;
+        }),
+      }));
+    });
     return true;
   };
 
@@ -193,6 +198,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
         end,
         conversations,
         send,
+        report,
       }}
     >
       {error && (

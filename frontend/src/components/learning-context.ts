@@ -3,6 +3,8 @@ import type { Answer, Catalog, Help, LearningState } from "@/lib/learning";
 
 export const tutorName = "Olimpio";
 
+export type ReportReason = "conteudo" | "incorreto" | "tecnico" | "outro";
+
 export type Message = {
   role: "tutor" | "student";
   text: string;
@@ -25,6 +27,7 @@ type LearningSession = {
   end: () => Promise<boolean>;
   conversations: Record<string, Message[]>;
   send: (text: string, context: string) => boolean;
+  report: (context: string, reason: ReportReason) => Promise<string | undefined>;
 };
 
 export const LearningContext = createContext<LearningSession | null>(null);

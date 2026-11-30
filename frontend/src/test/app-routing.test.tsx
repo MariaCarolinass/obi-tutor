@@ -94,6 +94,25 @@ it("offers diagnostic from the home page and preserves learning and chat when na
   expect(within(updated).getByText("Para dominar, ainda precisa de 15 pontos.")).toBeVisible();
 });
 
+it("discloses AI use, hides blocked messages and acknowledges a report", async () => {
+  const router = getRouter(createMemoryHistory({ initialEntries: ["/tutor"] }));
+  render(<RouterProvider router={router} />);
+
+  expect(await screen.findByText("Olimpio usa inteligência artificial.")).toBeVisible();
+  const question = screen.getByRole("textbox", { name: "Sua pergunta" });
+  expect(question).toHaveAccessibleDescription(/respostas podem conter erros/);
+  const privateText = "Meu e-mail é aluno@example.com.";
+  fireEvent.change(question, { target: { value: privateText } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar pergunta" }));
+  expect(await screen.findByText("Mensagem bloqueada pela moderação.")).toBeVisible();
+  expect(screen.queryByText(privateText)).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByText("Reportar problema"));
+  fireEvent.change(screen.getByLabelText("Motivo do reporte"), { target: { value: "tecnico" } });
+  fireEvent.click(screen.getByRole("button", { name: "Enviar reporte" }));
+  expect(await screen.findByText(/^Reporte recebido\. Protocolo [a-f0-9]{16}\.$/)).toBeVisible();
+});
+
 it("shows the next recommendation and lets the student reset the session", async () => {
   const router = getRouter(createMemoryHistory({ initialEntries: ["/"] }));
   render(<RouterProvider router={router} />);
