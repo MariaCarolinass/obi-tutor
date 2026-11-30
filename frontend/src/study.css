@@ -325,13 +325,23 @@
   margin-top: 8px;
 }
 
-.study-page .chat-report select {
+.study-page .chat-report select,
+.study-page .chat-report textarea {
   max-width: 100%;
   padding: 6px;
   color: var(--foreground);
   background: var(--background);
   border: 1px solid var(--border);
   border-radius: 6px;
+}
+
+.study-page .chat-report-description,
+.study-page .chat-report textarea {
+  width: 100%;
+}
+
+.study-page .chat-report textarea {
+  resize: vertical;
 }
 
 .study-page .diagnostic-invitation {

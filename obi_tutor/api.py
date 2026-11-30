@@ -10,11 +10,13 @@ from time import monotonic
 from urllib.parse import urlsplit
 
 from obi_tutor.dominio import Dominio
+from obi_tutor.moderacao import contem_dados_no_reporte
 from obi_tutor.sessao import Sessao
 
 
 PASTA_FRONTEND = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 MOTIVOS_REPORTE = {"conteudo", "incorreto", "tecnico", "outro"}
+LIMITE_DESCRICAO_REPORTE = 500
 LOGGER = logging.getLogger(__name__)
 
 
@@ -169,13 +171,22 @@ class Handler(SimpleHTTPRequestHandler):
                 raise ValueError("Contexto de conversa desconhecido.")
             if not isinstance(motivo, str) or motivo not in MOTIVOS_REPORTE:
                 raise ValueError("Motivo de reporte inválido.")
-            if set(dados) != {"action", "context", "reason", "requestId"}:
-                raise ValueError("O reporte aceita apenas o contexto e o motivo.")
+            if dados.keys() - {"action", "context", "reason", "description", "requestId"}:
+                raise ValueError("Campos do reporte inválidos.")
+            descricao = dados.get("description", "")
+            if not isinstance(descricao, str) or len(descricao) > LIMITE_DESCRICAO_REPORTE:
+                raise ValueError("A descrição deve ter até 500 caracteres.")
+            descricao = " ".join(descricao.split())
+            descricao = "".join(caractere for caractere in descricao if caractere.isprintable())
+            if motivo == "outro" and not descricao:
+                raise ValueError("Descreva o que aconteceu para enviar a opção Outro problema.")
+            if contem_dados_no_reporte(descricao):
+                raise ValueError("Retire dados pessoais ou credenciais da descrição e tente novamente.")
             protocolo = secrets.token_hex(8)
-            LOGGER.warning(
-                "Reporte do chat | protocolo=%s | contexto=%s | motivo=%s",
-                protocolo, contexto, motivo,
-            )
+            registro = f"Reporte do chat | protocolo={protocolo} | contexto={contexto} | motivo={motivo}"
+            if descricao:
+                registro += f" | descricao={json.dumps(descricao, ensure_ascii=False)}"
+            LOGGER.warning("%s", registro)
             return {"reportId": protocolo}
 
         questao = dominio.questoes.get(dados.get("questionId"))

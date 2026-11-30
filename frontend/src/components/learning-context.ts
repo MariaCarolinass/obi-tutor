@@ -27,7 +27,11 @@ type LearningSession = {
   end: () => Promise<boolean>;
   conversations: Record<string, Message[]>;
   send: (text: string, context: string) => boolean;
-  report: (context: string, reason: ReportReason) => Promise<string | undefined>;
+  report: (
+    context: string,
+    reason: ReportReason,
+    description: string,
+  ) => Promise<{ reportId?: string; error?: string } | undefined>;
 };
 
 export const LearningContext = createContext<LearningSession | null>(null);

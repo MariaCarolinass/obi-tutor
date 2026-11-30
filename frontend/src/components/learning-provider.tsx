@@ -5,6 +5,15 @@ import { LearningContext, type Message, type ReportReason } from "./learning-con
 
 type Session = { id: string; catalog: Catalog; state: LearningState };
 
+class RequestValidationError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 async function request<T>(path: string, method: string, id?: string, body?: object): Promise<T> {
   const response = await fetch(path, {
     method,
@@ -15,7 +24,12 @@ async function request<T>(path: string, method: string, id?: string, body?: obje
     ...(body && { body: JSON.stringify(body) }),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(response.status === 410 ? data.error : "Falha na solicitação.");
+  if (!response.ok) {
+    if ([400, 410].includes(response.status) && typeof data.error === "string") {
+      throw new RequestValidationError(response.status, data.error);
+    }
+    throw new Error("Falha na solicitação.");
+  }
   return data as T;
 }
 
@@ -69,7 +83,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
         return await operation();
       } catch (err) {
         const message =
-          err instanceof Error && err.message.startsWith("A sessão expirou")
+          err instanceof RequestValidationError && err.status === 410
             ? err.message
             : "Não foi possível concluir a ação. Tente novamente.";
         setError(message);
@@ -83,22 +97,31 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     return result;
   }
 
-  async function action<T>(body: object, enqueue = false) {
+  async function action<T>(
+    body: object,
+    enqueue = false,
+    onValidationError?: (message: string) => T,
+  ) {
     if (!session) return undefined;
     return run(async () => {
       const retry = JSON.stringify(body);
       if (retry !== latest.current.retry) {
         latest.current = { id: latest.current.id + 1, retry };
       }
-      const { result, state } = await request<{ result: T; state: LearningState }>(
+      const response = await request<{ result: T; state: LearningState }>(
         "/api/session/action",
         "POST",
         session.id,
         { requestId: latest.current.id, ...body },
-      );
+      ).catch((err: unknown) => {
+        if (onValidationError && err instanceof RequestValidationError && err.status === 400) {
+          return { result: onValidationError(err.message) };
+        }
+        throw err;
+      });
       latest.current.retry = "";
-      setSession({ ...session, state });
-      return result;
+      if ("state" in response) setSession({ ...session, state: response.state });
+      return response.result;
     }, enqueue);
   }
 
@@ -106,8 +129,12 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     action<Answer>({ action: "answer", questionId, optionId });
   const help = async (questionId: string, kind: Help) =>
     (await action<{ message: string }>({ action: "help", questionId, kind }))?.message;
-  const report = async (context: string, reason: ReportReason) =>
-    (await action<{ reportId: string }>({ action: "report", context, reason }, true))?.reportId;
+  const report = (context: string, reason: ReportReason, description: string) =>
+    action<{ reportId?: string; error?: string }>(
+      { action: "report", context, reason, description },
+      true,
+      (error) => ({ error }),
+    );
   const send = (text: string, context: string) => {
     const trimmed = text.trim();
     if (!session || !trimmed || trimmed.length > 2000) return false;

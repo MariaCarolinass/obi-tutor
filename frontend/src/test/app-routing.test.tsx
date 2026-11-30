@@ -108,9 +108,20 @@ it("discloses AI use, hides blocked messages and acknowledges a report", async (
   expect(screen.queryByText(privateText)).not.toBeInTheDocument();
 
   fireEvent.click(screen.getByText("Reportar problema"));
-  fireEvent.change(screen.getByLabelText("Motivo do reporte"), { target: { value: "tecnico" } });
-  fireEvent.click(screen.getByRole("button", { name: "Enviar reporte" }));
+  fireEvent.change(screen.getByLabelText("Motivo do reporte"), { target: { value: "outro" } });
+  const description = screen.getByRole("textbox", { name: /O que aconteceu\?/ });
+  const submit = screen.getByRole("button", { name: "Enviar reporte" });
+  expect(description).toBeRequired();
+  expect(description).toHaveAccessibleDescription(/Evite incluir nomes/);
+  expect(submit).toBeDisabled();
+  fireEvent.change(description, { target: { value: "Contato: aluno@example.com." } });
+  fireEvent.click(submit);
+  expect(await screen.findByText(/Retire dados pessoais ou credenciais/)).toBeVisible();
+  expect(description).toHaveValue("Contato: aluno@example.com.");
+  fireEvent.change(description, { target: { value: "O botão não respondeu." } });
+  fireEvent.click(submit);
   expect(await screen.findByText(/^Reporte recebido\. Protocolo [a-f0-9]{16}\.$/)).toBeVisible();
+  expect(description).toHaveValue("");
 });
 
 it("shows the next recommendation and lets the student reset the session", async () => {

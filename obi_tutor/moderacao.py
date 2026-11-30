@@ -36,11 +36,27 @@ RESPOSTAS = {
     ),
 }
 
+PADRAO_DADOS_REPORTE = re.compile(
+    r"\b(?:meu nome|minha escola|minha senha|chave de api|api[_ -]key|access[_ -]token)"
+    r"\s*(?:e\s+|[:=]\s*)\S"
+    r"|\b(?:\+?55[ -]?)?(?:\(\d{2}\)[ -]?|\d{2}[ -])?\d{4,5}[- ]?\d{4}\b"
+    r"|\b(?:sk-(?:ant-|proj-)?[a-z0-9_-]{16,}|gh[pousr]_[a-z0-9_]{16,})\b"
+)
 
-def motivo_moderacao(texto):
+
+def normalizar(texto):
     normalizado = "".join(
         caractere for caractere in unicodedata.normalize("NFKD", texto.casefold())
         if not unicodedata.combining(caractere)
     )
-    normalizado = " ".join(normalizado.split())
-    return next((motivo for motivo, padrao in PADROES.items() if padrao.search(normalizado)), None)
+    return " ".join(normalizado.split())
+
+
+def motivo_moderacao(texto):
+    texto = normalizar(texto)
+    return next((motivo for motivo, padrao in PADROES.items() if padrao.search(texto)), None)
+
+
+def contem_dados_no_reporte(texto):
+    texto = normalizar(texto)
+    return bool(PADROES["privacidade"].search(texto) or PADRAO_DADOS_REPORTE.search(texto))

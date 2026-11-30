@@ -427,6 +427,34 @@ def test_reporte_registra_categoria_contexto_e_protocolo_uma_vez(api, caplog):
     ]
 
 
+def test_reporte_outro_exige_descricao_e_rejeita_dados_pessoais(api, caplog, monkeypatch):
+    def chamar_claude(*args):
+        pytest.fail("A descrição do reporte deve ficar no backend.")
+
+    monkeypatch.setattr("obi_tutor.tutor.gerar_texto", chamar_claude)
+    sessao, _ = abrir(api)
+    caminho = "/api/session/action"
+    pedido = {"requestId": 1, "action": "report", "context": "geral", "reason": "outro"}
+    for descricao in ("   ", "x" * 501, 123, "Contato: aluno@example.com", "(84) 99999-9999",
+                      "api_key=valor-de-teste"):
+        status, _ = api("POST", caminho, pedido | {"description": descricao}, sessao["id"])
+        assert status == 400
+    assert caplog.messages == []
+
+    descricao = "A resposta mencionou conteúdo sexual explícito.\nQuero sinalizar isso."
+    pedido["description"] = descricao
+    status, resposta = api("POST", caminho, pedido, sessao["id"])
+    protocolo = resposta["result"]["reportId"]
+    assert status == 200
+    assert resposta["state"] == sessao["state"]
+    assert api("POST", caminho, pedido, sessao["id"]) == (200, resposta)
+    assert caplog.messages == [
+        f'Reporte do chat | protocolo={protocolo} | contexto=geral | motivo=outro | '
+        'descricao="A resposta mencionou conteúdo sexual explícito. Quero sinalizar isso."'
+    ]
+    assert "description" not in resposta["result"]
+
+
 def test_diagnostico_aplica_so_os_pontos_ate_o_limite(api):
     _, agir = abrir(api)
     dominio = Dominio()

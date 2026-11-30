@@ -42,6 +42,7 @@ const reportReasons: Record<ReportReason, string> = {
   tecnico: "Problema técnico",
   outro: "Outro problema",
 };
+const reportDescriptionLimit = 500;
 
 function Tutor() {
   const { contexto } = Route.useSearch();
@@ -83,8 +84,10 @@ function TutorChat({
   const opening: Message = { role: "tutor", text: greeting, quiet: context !== "geral" };
   const [text, setText] = useState("");
   const [reportReason, setReportReason] = useState<ReportReason>("conteudo");
+  const [reportDescription, setReportDescription] = useState("");
   const [reporting, setReporting] = useState(false);
   const [reportId, setReportId] = useState<string>();
+  const [reportError, setReportError] = useState<string>();
   const history = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = history.current;
@@ -104,10 +107,15 @@ function TutorChat({
     if (send(text, context)) setText("");
   };
   const submitReport = async () => {
+    const description = reportDescription.trim();
+    if (reporting || (reportReason === "outro" && !description)) return;
     setReporting(true);
     setReportId(undefined);
-    const id = await report(context, reportReason);
-    setReportId(id);
+    setReportError(undefined);
+    const result = await report(context, reportReason, description);
+    setReportId(result?.reportId);
+    setReportError(result?.error);
+    if (result?.reportId) setReportDescription("");
     setReporting(false);
   };
   return (
@@ -237,11 +245,12 @@ function TutorChat({
                 void submitReport();
               }}
             >
-              <p>O reporte envia o motivo e o contexto da atividade, sem o texto da conversa.</p>
+              <p>A equipe do OBI Tutor receberá o motivo, a atividade e a sua descrição.</p>
               <label>
                 Motivo do reporte
                 <select
                   value={reportReason}
+                  disabled={reporting}
                   onChange={(event) => setReportReason(event.target.value as ReportReason)}
                 >
                   {Object.entries(reportReasons).map(([reason, label]) => (
@@ -251,7 +260,37 @@ function TutorChat({
                   ))}
                 </select>
               </label>
-              <Button type="submit" variant="outline" size="sm" disabled={reporting}>
+              <label className="chat-report-description">
+                O que aconteceu? {reportReason === "outro" ? "(obrigatório)" : "(opcional)"}
+                <textarea
+                  value={reportDescription}
+                  onChange={(event) => setReportDescription(event.target.value)}
+                  maxLength={reportDescriptionLimit}
+                  required={reportReason === "outro"}
+                  disabled={reporting}
+                  rows={3}
+                  aria-describedby={
+                    reportError ? "report-description-help report-error" : "report-description-help"
+                  }
+                  aria-invalid={!!reportError}
+                  placeholder="Exemplo: o botão Enviar pergunta não respondeu."
+                />
+              </label>
+              <p id="report-description-help">
+                Até {reportDescriptionLimit} caracteres. Evite incluir nomes, contatos, senhas ou
+                copiar a conversa.
+              </p>
+              {reportError && (
+                <p id="report-error" role="alert">
+                  {reportError}
+                </p>
+              )}
+              <Button
+                type="submit"
+                variant="outline"
+                size="sm"
+                disabled={reporting || (reportReason === "outro" && !reportDescription.trim())}
+              >
                 {reporting ? "Enviando…" : "Enviar reporte"}
               </Button>
               {reportId && <p role="status">Reporte recebido. Protocolo {reportId}.</p>}
