@@ -65,7 +65,7 @@ Abra o endereço exibido pelo Vite, normalmente [http://localhost:5173](http://l
 
 ### Tutor com IA
 
-Para usar o Gemini 3.1 Flash-Lite, configure `OLIMPIO_TUTOR_OBI` no ambiente do backend ou em um arquivo `.env` na raiz do projeto. Sem a chave, o Olimpio usa orientações locais.
+Para usar o Claude Haiku 5.5, configure `OLIMPIO_TUTOR_OBI_KEY` no ambiente do backend ou em um arquivo `.env` na raiz do projeto. Se a chave estiver ausente ou a API falhar, o Olimpio usa orientações locais.
 
 ### Testes e build
 

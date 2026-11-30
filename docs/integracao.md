@@ -21,11 +21,11 @@ Em `state.trainingProgress`, cada conceito tem os pontos conquistados na trilha 
 
 ## Tutor e contingência
 
-O chat da demonstração privada usa o Gemini 3.1 Flash-Lite via `generateContent`. Configure `OLIMPIO_TUTOR_OBI` no ambiente do backend ou no `.env` ignorado pelo Git. Use uma chave de um projeto do Google AI Studio no **Nível gratuito**. O projeto determina a cota e o faturamento. [API do Gemini](https://aistudio.google.com/api-reference/generate-content/generate-content) · [Cotas ativas do projeto](https://aistudio.google.com/rate-limit)
+O chat da demonstração privada usa o Claude Haiku 5.5 (`claude-haiku-5-5`) pela API Messages da Anthropic. Configure `OLIMPIO_TUTOR_OBI_KEY` no ambiente do backend ou no `.env` ignorado pelo Git. A variável de ambiente tem precedência sobre o arquivo, mesmo quando definida como vazia. [API Messages](https://platform.claude.com/docs/en/api/messages/create)
 
-O módulo `obi_tutor/tutor.py` seleciona o contexto da conversa e a resposta de contingência. O adaptador `obi_tutor/services/gemini.py` lê a chave, envia a solicitação e extrai o texto retornado.
+O módulo `obi_tutor/tutor.py` seleciona o contexto da conversa e a resposta de contingência. O adaptador `obi_tutor/services/claude.py` lê a chave, envia a solicitação e extrai o texto retornado.
 
-O adaptador envia a pergunta atual e até dois pares recentes de pergunta e resposta da mesma conversa. No chat aberto pela missão, pode enviar o enunciado e o código do desafio. No chat aberto pelo diagnóstico, envia as questões numeradas, os conceitos avaliados e o resultado de cada questão. O backend reconhece agradecimentos, confirmações de compreensão e observações sobre respostas longas e responde localmente. Use perguntas fictícias na apresentação. Os termos do nível gratuito permitem que o Google use as entradas e respostas para melhorar seus produtos. Se a chave estiver ausente ou a API devolver erro de cota, falha ou texto vazio, o Olimpio usa uma orientação preparada. [Termos do Gemini](https://aistudio.google.com/docs/terms)
+O adaptador envia a pergunta atual e até dois pares recentes de pergunta e resposta da mesma conversa. No chat aberto pela missão, pode enviar o enunciado e o código do desafio. No chat aberto pelo diagnóstico, envia as questões numeradas, os conceitos avaliados e o resultado de cada questão. O backend reconhece agradecimentos, confirmações de compreensão e observações sobre respostas longas e responde localmente. Use perguntas fictícias na apresentação. Se a chave estiver ausente ou se a API falhar, exceder o tempo limite ou devolver uma resposta vazia ou incompleta, o Olimpio usa uma orientação preparada.
 
 ## Validação antes da apresentação
 

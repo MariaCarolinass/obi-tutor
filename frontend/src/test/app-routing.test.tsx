@@ -6,7 +6,7 @@ import { getRouter } from "@/router";
 
 let backend: ChildProcess;
 beforeAll(async () => {
-  const env = { ...process.env, OLIMPIO_TUTOR_OBI: "" };
+  const env = { ...process.env, OLIMPIO_TUTOR_OBI_KEY: "" };
   backend = spawn("python3", ["-m", "obi_tutor.api", "--port", "0"], { cwd: "..", env });
   const base = await new Promise<string>((resolve, reject) => {
     backend.on("error", reject);

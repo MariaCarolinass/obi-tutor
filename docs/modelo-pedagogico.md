@@ -20,7 +20,7 @@ O Olimpio acolhe uma recusa ou confirmação de entendimento com uma resposta br
 
 O Olimpio guarda o último exemplo apresentado em um bloco de código. O trecho acompanha os turnos recentes até uma mudança de assunto ou a apresentação de outro exemplo. O tutor usa o trecho como texto e, quando o provedor está indisponível, pode retomá-lo para localizar a dúvida. Uma crítica curta recebe um convite para mudar a explicação ou o assunto. Quando o estudante diz que a explicação foi confusa, o tutor tenta reformular a mesma ideia em menos palavras.
 
-As instruções ao Gemini apresentam a OBI, o público do OBI Tutor e os conceitos da trilha. Elas orientam o Olimpio a explicar como interpretar enunciados, testar casos e construir soluções em Python. Para dúvidas sobre níveis, regras ou inscrições, orientam a usar informações verificadas da organização da OBI. As instruções também pedem a resposta concreta na primeira frase e uma pergunta de acompanhamento apenas quando ela ajuda. Na contingência, o tutor usa a pista ou a explicação do desafio conforme o pedido. Ele também pode usar um exemplo do conceito ou orientar um teste de mesa sobre a linha ou variável citada no trecho atual. O teste de mesa é uma orientação para o estudante, com o código tratado como texto.
+As instruções ao Claude apresentam a OBI, o público do OBI Tutor e os conceitos da trilha. Elas orientam o Olimpio a explicar como interpretar enunciados, testar casos e construir soluções em Python. Para dúvidas sobre níveis, regras ou inscrições, orientam a usar informações verificadas da organização da OBI. As instruções também pedem a resposta concreta na primeira frase e uma pergunta de acompanhamento apenas quando ela ajuda. Na contingência, o tutor usa a pista ou a explicação do desafio conforme o pedido. Ele também pode usar um exemplo do conceito ou orientar um teste de mesa sobre a linha ou variável citada no trecho atual. O teste de mesa é uma orientação para o estudante, com o código tratado como texto.
 
 ### Missões Interativas
 
@@ -79,6 +79,6 @@ Nesse exemplo ilustrativo, a aplicação corrige as alternativas pelo gabarito l
 
 ## 7. Integração opcional de LLM
 
-Na demonstração privada, o backend pode enviar à API do Gemini a pergunta atual, até dois turnos anteriores de conteúdo e os dados relevantes da conversa geral, do diagnóstico ou da missão. O modelo recebe instruções para responder em português, ir direto à dúvida e manter a explicação breve. A correção, as recomendações e a pontuação são calculadas pelas regras do backend.
+Na demonstração privada, o backend pode enviar à API do Claude a pergunta atual, até dois turnos anteriores de conteúdo e os dados relevantes da conversa geral, do diagnóstico ou da missão. O modelo recebe instruções para responder em português, ir direto à dúvida e manter a explicação breve. A correção, as recomendações e a pontuação são calculadas pelas regras do backend.
 
 Quando a API falha, retorna uma resposta vazia ou ultrapassa o tempo de espera, o Olimpio apresenta orientação preparada. A aplicação permanece utilizável sem chave de API. A contingência oferece respostas locais para os casos cobertos e pode orientar um teste de mesa sem calcular o resultado. [Contrato de integração](integracao.md#tutor-e-contingência)

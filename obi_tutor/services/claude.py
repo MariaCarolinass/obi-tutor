@@ -1,16 +1,17 @@
 import json
 import os
 import shlex
+from http.client import HTTPException
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 
 ARQUIVO_ENV = Path(__file__).resolve().parents[2] / ".env"
-VARIAVEL_CHAVE = "OLIMPIO_TUTOR_OBI"
-MODELO_GEMINI = "gemini-3.1-flash-lite"
+VARIAVEL_CHAVE = "OLIMPIO_TUTOR_OBI_KEY"
+MODELO_CLAUDE = "claude-haiku-5-5"
 
 
-def obter_chave_gemini():
+def obter_chave_claude():
     chave = os.getenv(VARIAVEL_CHAVE)
     if chave is not None:
         return chave.strip()
@@ -26,29 +27,34 @@ def obter_chave_gemini():
 
 
 def gerar_texto(instrucoes, mensagem):
-    chave = obter_chave_gemini()
+    chave = obter_chave_claude()
     if not chave:
         return None
     dados = {
-        "systemInstruction": {"parts": [{"text": instrucoes}]},
-        "contents": [{"role": "user", "parts": [{"text": mensagem}]}],
-        "generationConfig": {"maxOutputTokens": 256},
+        "model": MODELO_CLAUDE,
+        "system": instrucoes,
+        "messages": [{"role": "user", "content": mensagem}],
+        "max_tokens": 256,
+        "thinking": {"type": "disabled"},
     }
     try:
         pedido = Request(
-            f"https://generativelanguage.googleapis.com/v1beta/models/{MODELO_GEMINI}:generateContent",
+            "https://api.anthropic.com/v1/messages",
             data=json.dumps(dados).encode("utf-8"),
-            headers={"x-goog-api-key": chave, "Content-Type": "application/json"},
+            headers={
+                "Authorization": f"Bearer {chave}",
+                "anthropic-version": "2026-10-21",
+                "Content-Type": "application/json",
+            },
         )
         with urlopen(pedido, timeout=6) as resposta:
             resultado = json.load(resposta)
-        candidato = resultado["candidates"][0]
-        if candidato.get("finishReason") != "STOP":
+        if resultado.get("stop_reason") != "end_turn":
             return None
         blocos = (
-            parte["text"] for parte in candidato["content"]["parts"]
-            if isinstance(parte.get("text"), str) and not parte.get("thought")
+            bloco["text"] for bloco in resultado["content"]
+            if bloco.get("type") == "text" and isinstance(bloco.get("text"), str)
         )
         return "\n".join(blocos).strip() or None
-    except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+    except (OSError, HTTPException, ValueError, KeyError, TypeError, AttributeError):
         return None

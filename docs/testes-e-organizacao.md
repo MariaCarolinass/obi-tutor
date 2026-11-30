@@ -50,7 +50,7 @@ Em `frontend/`, `npm test` inicia um backend Python local em uma porta livre e e
 4. No Início, abra **Conversar com o tutor**, envie uma pergunta ao Olimpio e confira **Meu Progresso**. Verifique se a nota se mantém e se a conversa aparece ao voltar ao chat.
 5. Reabra a missão que já pontuou e acerte de novo. A pontuação deve permanecer igual.
 6. Confirme **Reiniciar sessão** e verifique o retorno ao Início e a limpeza dos registros. Depois, confirme **Encerrar sessão** e abra uma nova sessão. Em uma tela estreita, confira também o acesso aos modos pelo menu recolhível.
-7. Compare as respostas do Gemini e da contingência local no chat geral, no diagnóstico concluído e em uma missão. Na missão dos 135 minutos, compare o acerto após uma pista pelo chat com o acerto após usar o botão **Quero uma dica**.
+7. Compare as respostas do Claude e da contingência local no chat geral, no diagnóstico concluído e em uma missão. Na missão dos 135 minutos, compare o acerto após uma pista pelo chat com o acerto após usar o botão **Quero uma dica**.
 
 ### Checklist de aceite do MVP
 

@@ -13,7 +13,7 @@ from obi_tutor.dominio import Dominio
 
 @pytest.fixture
 def api(monkeypatch):
-    monkeypatch.setenv("OLIMPIO_TUTOR_OBI", "")
+    monkeypatch.setenv("OLIMPIO_TUTOR_OBI_KEY", "")
     with ServidorTutor(("127.0.0.1", 0)) as servidor:
         thread = Thread(target=servidor.serve_forever, kwargs={"poll_interval": 0.01})
         thread.start()
@@ -284,15 +284,29 @@ def test_recomendacao_revisa_base_abaixo_do_limiar(api):
     assert "revisar" in recomendacao["message"]
 
 
-@pytest.mark.parametrize("status_gemini", [None, 429])
-def test_chat_contexto_contingencia_e_encerramento(api, monkeypatch, status_gemini):
-    def indisponivel(pedido, timeout):
-        if status_gemini:
-            raise HTTPError(pedido.full_url, status_gemini, "cota esgotada", {}, None)
-        raise TimeoutError
+@pytest.mark.parametrize("falha", ["sem-chave", "timeout", "http-429", "vazio", "truncado", "json-invalido"])
+def test_chat_contexto_contingencia_e_encerramento(api, monkeypatch, tmp_path, falha):
+    arquivo = tmp_path / ".env"
+    arquivo.write_text("OLIMPIO_TUTOR_OBI_KEY=chave-de-teste\n", encoding="utf-8")
+    monkeypatch.setattr("obi_tutor.services.claude.ARQUIVO_ENV", arquivo)
 
-    monkeypatch.setenv("OLIMPIO_TUTOR_OBI", "chave-de-teste")
-    monkeypatch.setattr("obi_tutor.services.gemini.urlopen", indisponivel)
+    def indisponivel(pedido, timeout):
+        if falha == "sem-chave":
+            pytest.fail("A variável vazia deve desativar a API mesmo com chave no .env.")
+        if falha == "http-429":
+            raise HTTPError(pedido.full_url, 429, "cota esgotada", {}, None)
+        if falha == "timeout":
+            raise TimeoutError
+        if falha == "json-invalido":
+            return BytesIO(b"{")
+        return BytesIO(json.dumps({
+            "stop_reason": "max_tokens" if falha == "truncado" else "end_turn",
+            "content": [{"type": "text", "text": "Texto incompleto" if falha == "truncado" else " "}],
+        }).encode())
+
+    if falha != "sem-chave":
+        monkeypatch.setenv("OLIMPIO_TUTOR_OBI_KEY", "chave-de-teste")
+    monkeypatch.setattr("obi_tutor.services.claude.urlopen", indisponivel)
     sessao, agir = abrir(api)
     resposta = agir("chat", text="Mostre um exemplo mais simples", questionId="MISS-C4-01")
     assert "idade >= 16" in resposta["result"]["text"]
@@ -309,35 +323,41 @@ def test_chat_contexto_contingencia_e_encerramento(api, monkeypatch, status_gemi
     assert nova["id"] != sessao["id"]
 
 
-def test_gemini_le_chave_do_env_e_recebe_apenas_contexto_e_duvida(api, monkeypatch, tmp_path):
+@pytest.mark.parametrize("origem", ["ambiente", "arquivo"])
+def test_claude_le_chave_e_recebe_apenas_contexto_e_duvida(api, monkeypatch, tmp_path, origem):
     arquivo = tmp_path / ".env"
-    arquivo.write_text('OLIMPIO_TUTOR_OBI="chave-de-teste"\n', encoding="utf-8")
-    monkeypatch.setattr("obi_tutor.services.gemini.ARQUIVO_ENV", arquivo)
-    monkeypatch.delenv("OLIMPIO_TUTOR_OBI")
+    arquivo.write_text('OLIMPIO_TUTOR_OBI_KEY="chave-do-arquivo"\n', encoding="utf-8")
+    monkeypatch.setattr("obi_tutor.services.claude.ARQUIVO_ENV", arquivo)
+    if origem == "ambiente":
+        monkeypatch.setenv("OLIMPIO_TUTOR_OBI_KEY", "chave-do-ambiente")
+    else:
+        monkeypatch.delenv("OLIMPIO_TUTOR_OBI_KEY")
 
     def simular(pedido, timeout):
-        assert pedido.full_url == (
-            "https://generativelanguage.googleapis.com/v1beta/models/"
-            "gemini-3.1-flash-lite:generateContent"
-        )
-        assert pedido.get_header("X-goog-api-key") == "chave-de-teste"
+        assert pedido.full_url == "https://api.anthropic.com/v1/messages"
+        assert pedido.get_method() == "POST"
+        assert pedido.get_header("Authorization") == f"Bearer chave-do-{origem}"
+        assert pedido.get_header("Anthropic-version") == "2026-10-21"
         assert timeout == 6
         corpo = json.loads(pedido.data)
+        assert corpo["model"] == "claude-haiku-5-5"
+        assert corpo["system"]
+        assert corpo["max_tokens"] == 256
         assert "tools" not in corpo
-        prompt = json.loads(corpo["contents"][0]["parts"][0]["text"])
+        mensagem, = corpo["messages"]
+        assert mensagem["role"] == "user"
+        prompt = json.loads(mensagem["content"])
         assert set(prompt) == {"contexto", "duvida"}
         assert set(prompt["contexto"]) == {"conceito", "enunciado"}
         return BytesIO(json.dumps({
-            "candidates": [{
-                "finishReason": "STOP",
-                "content": {"role": "model", "parts": [
-                    {"thought": True, "text": "Raciocínio interno"},
-                    {"text": "Compare os dois limites da condição."},
-                ]},
-            }],
+            "stop_reason": "end_turn",
+            "content": [
+                {"type": "thinking", "thinking": "Raciocínio interno"},
+                {"type": "text", "text": "Compare os dois limites da condição."},
+            ],
         }).encode())
 
-    monkeypatch.setattr("obi_tutor.services.gemini.urlopen", simular)
+    monkeypatch.setattr("obi_tutor.services.claude.urlopen", simular)
     sessao, agir = abrir(api)
     resposta = agir("chat", text="Pode explicar esta missão?", questionId="MISS-C4-01")
     assert resposta["result"]["text"] == "Compare os dois limites da condição."
@@ -379,10 +399,10 @@ def test_ajuda_sem_resposta_deixa_conceito_nao_avaliado(api):
     "Prefiro trocar de modo agora.",
 ])
 def test_chat_oferece_outra_atividade_sem_alterar_progresso(api, monkeypatch, texto):
-    def falhar_se_chamar_gemini(*args):
+    def falhar_se_chamar_claude(*args):
         pytest.fail("A troca de atividade deve ser tratada pelas regras locais.")
 
-    monkeypatch.setattr("obi_tutor.tutor.gerar_texto", falhar_se_chamar_gemini)
+    monkeypatch.setattr("obi_tutor.tutor.gerar_texto", falhar_se_chamar_claude)
     _, agir = abrir(api)
     q = Dominio().questoes["MISS-C1-01"]
     respondida = agir("answer", questionId=q["id"], optionId=q["gabarito"])

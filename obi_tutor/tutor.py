@@ -3,7 +3,7 @@ import re
 from collections import deque
 
 from obi_tutor.pedagogia import EXEMPLOS, oferecer_ajuda
-from obi_tutor.services.gemini import gerar_texto
+from obi_tutor.services.claude import gerar_texto
 
 
 INSTRUCOES_TUTOR = (
