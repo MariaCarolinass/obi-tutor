@@ -27,6 +27,34 @@ afterAll(() => {
   vi.unstubAllGlobals();
 });
 
+it("shows startup feedback while the initial study session is connecting", async () => {
+  const fetchSession = globalThis.fetch;
+  let resolveConnection!: () => void;
+  const connection = new Promise<void>((resolve) => {
+    resolveConnection = resolve;
+  });
+  const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementationOnce(async (url, init) => {
+    await connection;
+    return fetchSession(url, init);
+  });
+
+  try {
+    const router = getRouter(createMemoryHistory({ initialEntries: ["/"] }));
+    render(<RouterProvider router={router} />);
+    expect(await screen.findByRole("heading", { name: "Conectando ao OBI Tutor…" })).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("Isso pode levar cerca de um minuto.");
+
+    resolveConnection();
+    expect(
+      await screen.findByRole("heading", { name: "Treine para a OBI com seu tutor." }),
+    ).toBeVisible();
+    expect(screen.queryByText("Conectando ao OBI Tutor…")).not.toBeInTheDocument();
+  } finally {
+    resolveConnection();
+    fetchMock.mockRestore();
+  }
+});
+
 it("offers diagnostic from the home page and preserves learning and chat when navigating", async () => {
   const router = getRouter(createMemoryHistory({ initialEntries: ["/"] }));
   render(<RouterProvider router={router} />);

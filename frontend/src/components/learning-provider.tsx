@@ -196,17 +196,23 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     }));
 
   if (!session) {
+    if (!ended && !error) {
+      return (
+        <main className="app-startup">
+          <progress aria-hidden="true" />
+          <h1>Conectando ao OBI Tutor…</h1>
+          <p role="status">Isso pode levar cerca de um minuto.</p>
+        </main>
+      );
+    }
     return (
       <main className="study-page">
         <div className="empty-state">
           <h1>{ended ? "Sessão encerrada" : "OBI Tutor"}</h1>
           {error && <p role="alert">{error}</p>}
-          {!ended && !error && <p role="status">Conectando ao tutor…</p>}
-          {(ended || error) && (
-            <Button disabled={busy} onClick={() => void reset()}>
-              {ended ? "Iniciar nova sessão" : "Tentar novamente"}
-            </Button>
-          )}
+          <Button disabled={busy} onClick={() => void reset()}>
+            {ended ? "Iniciar nova sessão" : "Tentar novamente"}
+          </Button>
         </div>
       </main>
     );
