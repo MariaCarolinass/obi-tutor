@@ -28,7 +28,7 @@ A pontuação é limitada ao intervalo **0 a 100**, de acordo com:
 
 `nova_pontuacao = min(100, max(0, pontuacao_atual + delta))`
 
-Se houve dica e mais de uma tentativa, o acerto vale **+15**, conforme o pré-projeto. Se houve nova tentativa sem dica, vale **+10**. Na demonstração, a pista, o exemplo menor, a revisão do conceito e a explicação direta, quando pedidos na missão antes do acerto, registram uso de ajuda no item.
+Se houve ajuda e mais de uma tentativa, o acerto vale **+15**. Se houve nova tentativa sem ajuda, vale **+10**. Os quatro botões na tela da missão registram ajuda antes do acerto. As mensagens em **Pergunte ao Tutor**, inclusive quando o chat é aberto pela missão, preservam esse registro. Para a pontuação, “sem dica” significa sem ajuda registrada por um dos botões.
 
 O feedback automático de uma resposta incorreta registra somente a tentativa. Um acerto posterior vale **+10** se o estudante seguir sem solicitar ajuda.
 

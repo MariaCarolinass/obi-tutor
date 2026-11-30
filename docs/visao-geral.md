@@ -2,9 +2,7 @@
 
 ## 1. Problema educacional
 
-Resolver problemas de programação exige interpretar enunciados, escolher estruturas, testar hipóteses e corrigir erros. Quando o estudante não sabe continuar, uma solução pronta pode interromper a aprendizagem. Um tutor que apenas repete perguntas também pode tornar a experiência cansativa.
-
-O OBI Tutor pretende oferecer apoio contextual sem substituir automaticamente o raciocínio do estudante.
+Quem começa a programar pode saber escrever um `if` e ainda ter dificuldade em traduzir “pelo menos 80” para uma condição ou em prever o que o programa imprime. No estudo individual, ver apenas que a resposta está errada dificulta identificar em que passo o raciocínio falhou. O OBI Tutor oferece feedback sobre a alternativa escolhida, ajuda sob demanda e uma trilha para revisar a base necessária.
 
 ## 2. Público e objetivos
 
@@ -34,14 +32,17 @@ O **laço externo** seleciona o próximo conceito ou exercício. O **laço inter
 
 O estudante pode alternar os modos na mesma sessão.
 
-## 5. Fluxo funcional
+## 5. Uma sessão de estudo
 
-1. No Início, abrir a missão recomendada, fazer o diagnóstico opcional, explorar a trilha ou conversar com o Olimpio.
-2. Ao concluir o diagnóstico, consultar o resultado por conceito avaliado e a missão recomendada.
-3. Escolher um conceito ou seguir uma sugestão. A trilha indica dependências e atividades disponíveis.
-4. Na missão, verificar uma resposta, pedir ajuda ou tentar outra abordagem.
-5. Consultar o progresso atualizado por conceito e escolher o próximo passo.
-6. Continuar treinando, alternar para o chat, pausar a atividade ou sair da página.
+1. No Início, abrir o diagnóstico opcional e responder às dez questões.
+2. Consultar o resultado e a missão recomendada. Pela trilha, também é possível escolher Condicionais e conferir o pré-requisito de Variáveis.
+3. Na missão ilustrada abaixo, escolher por que um código imprime “Prata” para 85 pontos. Ao errar, ler a orientação sobre a alternativa selecionada.
+4. Pedir uma dica ou conversar com o Olimpio sobre a ordem das condições e voltar à missão para tentar de novo.
+5. Após acertar, conferir os pontos e o estado de Condicionais em **Meu Progresso**. Seguir a próxima sugestão ou pausar.
+
+![Missão de Condicionais com enunciado, trecho Python, alternativas e opções de ajuda](../pages/screenshot/07-missao-interativa.png)
+
+*Missão Detetive de Bugs sobre a ordem das condições em Python.*
 
 A pausa e a navegação preservam o progresso registrado enquanto a sessão estiver ativa. O estudante pode encerrar a sessão pelo menu ou pelo chat quando pedir para parar. [Interface e fluxos](interface-e-fluxos.md)
 
@@ -55,6 +56,12 @@ A pausa e a navegação preservam o progresso registrado enquanto a sessão esti
 
 [Contrato de integração](integracao.md)
 
-## 7. Resultado demonstrável
+## 7. Limites e continuidade
 
-A demonstração conecta as três camadas quando a resposta a uma missão atualiza a pontuação e o estado do conceito na trilha e no painel, alimentando a recomendação seguinte. Os testes da API exercitam perfis de acerto total, erro total e desempenho misto. A demonstração em grupo segue o roteiro de validação. [Cenários de validação](testes-e-organizacao.md#3-cenários-obrigatórios)
+A estimativa por conceito não considera esquecimento e trata um acerto por chute como qualquer outro acerto nas mesmas condições. O tutor usa um catálogo fixo, analisa código como texto e mantém o progresso apenas durante a sessão. A resposta gerada no chat pode conter erros de Python. O gabarito local mantém a correção e o progresso independentes dessa resposta.
+
+Uma próxima etapa é testar com voluntários adultos se o feedback ajuda a identificar a origem de um erro e se o estudante consegue resolver um item novo depois de usar a ajuda. [Cenários simulados e validação](testes-e-organizacao.md#3-cenários-simulados)
+
+## Overview in English
+
+OBI Tutor helps first- and second-year Brazilian high school students interpret programming problems, trace Python code, and diagnose errors. It combines an optional diagnostic quiz, practice tasks with local answer keys, a prerequisite graph, and a contextual chat tutor. In simulated sessions, all ten concepts reached mastery with all answers correct, zero did with all answers incorrect, and one did with mixed performance. These results verify the implemented rules.

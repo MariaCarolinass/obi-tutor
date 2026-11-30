@@ -26,7 +26,7 @@ As instruções ao Gemini apresentam a OBI, o público do OBI Tutor e os conceit
 
 O sistema apresenta um problema objetivo de previsão de saída, identificação de bug ou complemento de código. O estudante responde. A aplicação verifica o gabarito, registra tentativas e utiliza o modelo do aluno para pontuar.
 
-O catálogo do MVP pode ter até **duas dicas preparadas** por questão. As missões oferecem pistas do catálogo, um exemplo menor, uma revisão do conceito e a explicação direta. As pistas do item são exibidas em sequência conforme o estudante pede ajuda. Um acerto após pedir ajuda na própria missão segue a regra de **+15 pontos**, respeita o limite do conceito e deixa a contagem de acertos independentes intacta. [Modelo do aluno](modelo-do-aluno.md)
+O catálogo do MVP pode ter até **duas dicas preparadas** por questão. Os botões na tela da missão oferecem pistas do catálogo, um exemplo menor, uma revisão do conceito e a explicação direta. As pistas do item são exibidas em sequência conforme o estudante usa o botão de dica. Um acerto após usar um botão de ajuda segue a regra de **+15 pontos**, respeita o limite do conceito e deixa a contagem de acertos independentes intacta. A ajuda pedida pelo chat preserva o registro do item. [Modelo do aluno](modelo-do-aluno.md)
 
 ## 3. Laços pedagógicos
 
@@ -37,7 +37,7 @@ O catálogo do MVP pode ter até **duas dicas preparadas** por questão. As miss
 
 O tutor pode recomendar revisão quando houver pré-requisito com menos de 50 pontos. A recomendação **não bloqueia** a autonomia do aluno.
 
-Na demonstração, a recomendação prioriza dificuldades registradas no diagnóstico quando há uma missão pendente no conceito. Também pode sugerir um pré-requisito direto abaixo de 50 pontos quando ele tem uma atividade pendente. Dentro do conceito selecionado, as sugestões seguem a ordem de dificuldade e priorizam a primeira missão pendente. [Recomendações no backend](../obi_tutor/pedagogia.py)
+Na demonstração, a recomendação prioriza missões pendentes em conceitos ainda em estudo com erro registrado no diagnóstico. Se o conceito selecionado tiver um pré-requisito direto abaixo de 50 pontos com missão pendente, o sistema sugere essa atividade. Se os pré-requisitos abaixo de 50 estiverem sem missões pendentes, a mensagem orienta a revisão na trilha e mantém a missão sugerida. Dentro de cada conceito, a seleção segue a ordem de dificuldade do catálogo. [Recomendações no backend](../obi_tutor/pedagogia.py)
 
 ## 4. Rota de Desbloqueio
 
@@ -65,25 +65,20 @@ A orientação não altera a pontuação.
 
 **Missões Interativas**
 
-> Missão: Qual condição aprova quem tirou pelo menos 7?  
-> Aluno: `nota > 7`  
-> Tutor: Teste a nota 7. Qual operador inclui esse valor?  
-> Aluno: `nota >= 7`  
-> Tutor: Agora o limite está incluído. O sistema registra o resultado conforme o histórico de dicas e tentativas.
+> Qual condição aprova quem tirou pelo menos 7?
 
-O gabarito é validado pela aplicação. O agente não atribui pontos livremente.
+O estudante marca `nota > 7`. A interface pede que ele teste a nota 7 e identifique o operador que inclui esse valor. Na nova tentativa, o estudante marca `nota >= 7`.
 
-## 6. Fundamentação
+Nesse exemplo ilustrativo, a aplicação corrige as alternativas pelo gabarito local e registra **+10 pontos** pelo acerto após erro, considerando que o estudante seguiu sem usar os botões de ajuda.
 
-- **Bloom:** aprendizagem para o domínio inspira recomendações de prática e revisão.
-- **Vygotsky:** apoio gradual por meio de exemplos menores e microtarefas.
-- **Hattie e Timperley:** feedback específico, centrado no erro e na ação seguinte.
-- **Deci e Ryan:** escolha do modo, do tipo de ajuda e da possibilidade de parar.
+## 6. Decisões pedagógicas
 
-Essas teorias justificam decisões de projeto, mas **não comprovam a eficácia do protótipo**.
+- **Revisão guiada pelo domínio.** O tutor oferece prática adicional e sugere retomar pré-requisitos para que o estudante possa demonstrar domínio em novas questões.
+- **Feedback que indica um próximo passo.** A orientação mostra o que rever na alternativa escolhida. Pistas e exemplos menores ajudam o estudante a retomar o raciocínio e tentar resolver a questão.
+- **Escolha de como continuar.** O estudante pode tentar de novo, pedir uma explicação direta, trocar de atividade ou pausar conforme sua preferência.
 
 ## 7. Integração opcional de LLM
 
 Na demonstração privada, o backend pode enviar à API do Gemini a pergunta atual, até dois turnos anteriores de conteúdo e os dados relevantes da conversa geral, do diagnóstico ou da missão. O modelo recebe instruções para responder em português, ir direto à dúvida e manter a explicação breve. A correção, as recomendações e a pontuação são calculadas pelas regras do backend.
 
-Quando a API falha, retorna uma resposta vazia ou ultrapassa o tempo de espera, o Olimpio apresenta orientação preparada. A aplicação permanece utilizável sem chave de API. [Contrato de integração](integracao.md#tutor-e-contingência)
+Quando a API falha, retorna uma resposta vazia ou ultrapassa o tempo de espera, o Olimpio apresenta orientação preparada. A aplicação permanece utilizável sem chave de API. A contingência oferece respostas locais para os casos cobertos e pode orientar um teste de mesa sem calcular o resultado. [Contrato de integração](integracao.md#tutor-e-contingência)

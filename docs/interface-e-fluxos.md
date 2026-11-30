@@ -18,6 +18,8 @@ No Início, **Fazer o diagnóstico** abre a tela do diagnóstico. O estudante po
 
 Ao concluir as dez questões, o estudante vê o total de acertos e uma missão sugerida. Em **Seu nível por conceito**, cada conceito avaliado mostra o resultado da questão, os pontos ganhos em caso de acerto e o estado atual do conceito na sessão. **Revisar resposta** abre o enunciado, a alternativa escolhida e a explicação. Em caso de erro, também mostra a orientação específica e a alternativa correta. Os níveis oficiais de inscrição na OBI seguem critérios de escolaridade.
 
+![Diagnóstico concluído com sete acertos, resultados por conceito e uma missão recomendada](../pages/screenshot/04-diagnostico-resultado.png)
+
 ### Treinamento
 
 1. Em **Treinar para a OBI**, abra um conceito para consultar sua descrição, seus pré-requisitos e suas missões por dificuldade. A primeira missão pendente é destacada como sugestão. Com um pré-requisito abaixo de 50 pontos, a interface oferece revisão e permite iniciar a atividade escolhida.
@@ -31,9 +33,11 @@ Ao concluir as dez questões, o estudante vê o total de acertos e uma missão s
 
 Ao abrir **Pergunte ao Tutor** pelo menu, o estudante vê a saudação da conversa geral. O link **Conversar com o Olimpio** no resultado do diagnóstico abre uma conversa sobre as questões respondidas e os assuntos que vale revisar. O mesmo link em uma missão faz o Olimpio mencionar o desafio e perguntar onde surgiu a dúvida. Ele usa o enunciado e o trecho de código da missão para orientar a resposta. Cada conversa conserva seu histórico na sessão.
 
-O estudante pode digitar uma pergunta, colar um trecho de Python ou usar uma das sugestões do chat. A pergunta aparece imediatamente e a conversa indica enquanto o Olimpio prepara a resposta. Os atalhos **Ver exemplo** e **Explicar de outro jeito** podem enfileirar outra pergunta. O tutor retoma o assunto dos turnos recentes da conversa. Mensagens livres deixam a pontuação intacta.
+O estudante pode digitar uma pergunta, colar um trecho de Python ou usar uma das sugestões do chat. A pergunta aparece imediatamente, e a interface indica que o Olimpio está preparando a resposta. Os atalhos **Ver exemplo** e **Explicar de outro jeito** podem enfileirar outra pergunta. O tutor retoma o assunto dos turnos recentes da conversa. Mensagens livres preservam a pontuação e o registro de ajuda da missão.
 
 Quando o estudante diz que está entediado ou quer trocar de atividade, o chat oferece uma missão diferente, a trilha e uma pausa. O estudante também pode ficar no chat. O chat analisa o código recebido como texto. [Modelo pedagógico](modelo-pedagogico.md)
+
+![Chat aberto pela missão de Condicionais, em que o Olimpio orienta o estudante a identificar a primeira condição avaliada pelo Python](../pages/screenshot/09-tutor-conversa-na-missao.png)
 
 ## 4. Trilha e painel de progresso
 
@@ -42,6 +46,8 @@ A trilha mostra os dez conceitos e indica os pré-requisitos em cada cartão. As
 Após registrar atividade, o painel **Seu progresso nesta sessão**, no Início, exibe os totais de missões concluídas e conceitos dominados, além do próximo desafio recomendado.
 
 Os estados são **Não avaliado**, **Inicial**, **Em progresso** e **Dominado**. A pontuação oficial do conceito aparece após a primeira resposta objetiva. Se essa resposta estiver incorreta, o conceito aparece como **Inicial**, com zero pontos. [Modelo do aluno](modelo-do-aluno.md)
+
+![Painel Meu Progresso com pontuação, estado, acertos independentes e próximo passo por conceito](../pages/screenshot/11-meu-progresso.png)
 
 ## 5. Sessão
 
