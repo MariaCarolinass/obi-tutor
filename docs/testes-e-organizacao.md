@@ -22,17 +22,17 @@ Endriw mantém domínio e conteúdo. Erika mantém o modelo do aluno. Maria Caro
 4. Conectar o agente conversacional e interface.
 5. Validar os modos, a transição entre eles e a sessão completa.
 
-Essa ordem segue a orientação da disciplina de implementar domínio, depois aluno e, por último, tutor.
+## 3. Cenários simulados
 
-## 3. Cenários obrigatórios
+A equipe simulou três perfis com sessões novas pela API e o catálogo real. Os resultados abaixo usam a pontuação oficial de cada conceito do [grafo](dominio-e-conteudo.md#2-conceitos-e-pré-requisitos).
 
-| Perfil | Comportamento simulado | O que conferir |
-| --- | --- | --- |
-| Acerta tudo | Responde corretamente, de primeira, aos itens propostos | Pontuações, independência, domínio e grafo |
-| Erra tudo | Erra diagnóstico e missões | Nota não fica negativa, ajuda e revisão funcionam |
-| Misto | Alterna acertos, erros, pedidos de dica e novas tentativas | Notas diferenciadas e recomendação apropriada |
+**Acerta tudo.** O perfil acertou o diagnóstico e todas as missões de primeira, sem ajuda. Os dez conceitos ficaram **Dominados**. C1, C2, C3 e C8 ficaram com **80 pontos** cada. C4, C5, C6, C7, C9 e C10 atingiram **100 pontos** cada. Com as missões concluídas, o tutor sugeriu retomar o primeiro desafio de Interpretação de enunciados para revisão.
 
-O cenário de reforço já pode ser reproduzido em C4. Errar a questão de condicionais no diagnóstico e acertar as três missões de C4 de primeira e sem ajuda resulta em 75 pontos e três acertos independentes.
+**Erra tudo.** O perfil errou o diagnóstico e a primeira tentativa em cada missão. Os dez conceitos ficaram no estado **Inicial**, todos com **0 pontos**. Nas missões, o sistema orientou a revisão da alternativa escolhida e manteve a primeira missão de Interpretação de enunciados como sugestão de reforço.
+
+**Misto.** O perfil errou o diagnóstico, acertou as três missões de Condicionais (C4) de primeira e as três de Laços (C5) após erro e dica. C4 ficou **Dominado**, com **75 pontos e três acertos independentes**. C5 ficou **Em progresso**, com **45 pontos e zero acertos independentes**. Os outros oito conceitos ficaram no estado **Inicial**, com **0 pontos**. O tutor sugeriu Interpretação de enunciados, o primeiro conceito com erro no diagnóstico e missão ainda pendente.
+
+Os três perfis tiveram os estados e as recomendações esperados pelas regras do protótipo. Os testes verificam o comportamento do sistema em sessões simuladas. A avaliação de aprendizagem com estudantes permanece em aberto. [Teste dos três perfis](../tests/test_integracao.py)
 
 ## 4. Validação técnica
 
@@ -42,7 +42,7 @@ Na raiz, `python -m pytest` verifica o modelo do aluno e o contrato da API usand
 
 Em `frontend/`, `npm test` inicia um backend Python local em uma porta livre e exercita a navegação, a resolução de missões, a alternância de modos, o diagnóstico e o encerramento. `npm run typecheck`, `npm run lint` e `npm run build` verificam tipagem, código e empacotamento. [Ambiente e comandos](../README.md#desenvolvimento-local)
 
-### Roteiro de verificação no navegador
+### Verificação no navegador
 
 1. Em uma sessão nova, selecione **Começar pela trilha** no Início. Abra **Interpretação de enunciados**, conclua a primeira missão e volte ao Início. Confira se **Seu progresso nesta sessão** mostra uma missão concluída e se o link **Próximo desafio** abre a missão recomendada. No aquecimento, selecione uma opção e confira se o botão **X** fecha a resposta do Olimpio.
 2. No Início, selecione **Fazer o diagnóstico**. Registre uma resposta, pause e retome. Confira se a questão seguinte está disponível. Ao concluir, confira o total de acertos e os dez resultados em **Seu nível por conceito**.
@@ -50,27 +50,28 @@ Em `frontend/`, `npm test` inicia um backend Python local em uma porta livre e e
 4. No Início, abra **Conversar com o tutor**, envie uma pergunta ao Olimpio e confira **Meu Progresso**. Verifique se a nota se mantém e se a conversa aparece ao voltar ao chat.
 5. Reabra a missão que já pontuou e acerte de novo. A pontuação deve permanecer igual.
 6. Confirme **Reiniciar sessão** e verifique o retorno ao Início e a limpeza dos registros. Depois, confirme **Encerrar sessão** e abra uma nova sessão. Em uma tela estreita, confira também o acesso aos modos pelo menu recolhível.
+7. Compare as respostas do Gemini e da contingência local no chat geral, no diagnóstico concluído e em uma missão. Na missão dos 135 minutos, compare o acerto após uma pista pelo chat com o acerto após usar o botão **Quero uma dica**.
 
 ### Checklist de aceite do MVP
 
-- [ ] Grafo não possui ciclos ou pré-requisitos inválidos.
-- [ ] Cada questão possui ID único e gabarito correto.
-- [ ] Pedido de dica não concede nem retira pontos.
-- [ ] Conversa em Pergunte ao Tutor não altera domínio.
-- [ ] Acerto de primeira sem ajuda vale +25 na missão.
-- [ ] Acerto após dica vale +15.
-- [ ] Acerto após nova tentativa, sem dica, vale +10.
-- [ ] Acerto diagnóstico vale +30.
-- [ ] Nota permanece entre 0 e 100.
-- [ ] O mesmo item não pontua de novo.
-- [ ] Pelo menos dois acertos independentes são exigidos para domínio.
-- [ ] Um conceito com nota >= 70, mas sem acertos independentes suficientes, não aparece como dominado.
-- [ ] Pré-requisito abaixo de 50 gera sugestão de revisão, sem bloquear escolha.
-- [ ] Alteração de resultado modifica o painel ou grafo visivelmente.
-- [ ] Os dois modos compartilham o contexto na mesma sessão.
-- [ ] Pausa, troca de modo e encerramento não corrompem o estado.
-- [ ] A ausência da API tem um comportamento de contingência.
-- [ ] Nenhuma chave de API aparece no código ou nos arquivos versionados.
+- [x] Grafo não possui ciclos ou pré-requisitos inválidos.
+- [x] Cada questão possui ID único e gabarito correto.
+- [x] Pedido de dica não concede nem retira pontos.
+- [x] Conversa em Pergunte ao Tutor não altera domínio.
+- [x] Acerto de primeira sem ajuda vale +25 na missão.
+- [x] Acerto após dica vale +15.
+- [x] Acerto após nova tentativa, sem dica, vale +10.
+- [x] Acerto diagnóstico vale +30.
+- [x] Nota permanece entre 0 e 100.
+- [x] O mesmo item não pontua de novo.
+- [x] Pelo menos dois acertos independentes são exigidos para domínio.
+- [x] Um conceito com nota >= 70, mas sem acertos independentes suficientes, não aparece como dominado.
+- [x] Pré-requisito abaixo de 50 gera sugestão de revisão, sem bloquear escolha.
+- [x] Alteração de resultado modifica o painel ou grafo visivelmente.
+- [x] Os dois modos compartilham o contexto na mesma sessão.
+- [x] Pausa, troca de modo e encerramento não corrompem o estado.
+- [x] A ausência da API tem um comportamento de contingência.
+- [x] Nenhuma chave de API aparece no código ou nos arquivos versionados.
 
 ## 5. Evidências da experiência pedagógica
 
@@ -78,19 +79,9 @@ Registrar, sem afirmar causalidade: quantas missões foram concluídas, se o est
 
 Para testes exploratórios, preferir colegas voluntários adultos. Testes com menores exigem as autorizações pertinentes.
 
-## 6. Demonstração final
+## 6. Demonstração local
 
-Preparar uma apresentação de aproximadamente **15 minutos** que mostre:
-
-1. Domínio e objetivo educacional.
-2. Grafo e pré-requisitos.
-3. Modelo do aluno, regra de pontuação e limiar de domínio.
-4. Uma missão com erro e resposta pedagógica.
-5. Atualização observável do estado do conceito na trilha e recomendação seguinte.
-6. Diferença entre Pergunte ao Tutor e Missões Interativas.
-7. Três perfis de teste e limitações reconhecidas.
-
-Além do código reproduzível, a disciplina solicita um **relatório curto** e registro do uso de IA no desenvolvimento. Documentar os prompts relevantes, problemas encontrados e correções reais, sem inventar evidências.
+A sessão ilustrada percorre o diagnóstico, a escolha de uma missão, o feedback após erro, a ajuda do Olimpio e a atualização do conceito. Os comandos de instalação permitem reproduzir o fluxo no navegador. [Sessão de estudo](visao-geral.md#5-uma-sessão-de-estudo) · [Como executar](../README.md#desenvolvimento-local)
 
 ## 7. Critério de pronto
 

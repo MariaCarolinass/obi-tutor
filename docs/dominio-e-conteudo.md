@@ -6,20 +6,25 @@ O domínio cobre interpretação de problemas, fundamentos de Python e prática 
 
 ## 2. Conceitos e pré-requisitos
 
-| ID | Conceito | Pré-requisitos diretos |
-| --- | --- | --- |
-| C1 | Interpretação de enunciados | Nenhum |
-| C2 | Entradas, saídas e casos de teste | C1 |
-| C3 | Variáveis e operações | C2 |
-| C4 | Condicionais e comparações | C3 |
-| C5 | Laços de repetição | C3 |
-| C6 | Contadores e acumuladores | C4, C5 |
-| C7 | Listas e percursos | C5 |
-| C8 | Teste de mesa | C4, C5 |
-| C9 | Casos-limite e validação | C2, C8 |
-| C10 | Resolução de problema combinado | C6, C7, C9 |
+O grafo liga a interpretação de enunciados à resolução de problemas que combinam contagem, listas e casos-limite. Cada seta parte de um pré-requisito direto e aponta para o conceito que o utiliza. [Grafo no catálogo](../obi_tutor/dados/conceitos.json)
 
-O sentido de uma dependência é **pré-requisito -> conceito dependente**. Um exemplo: C6 requer condições e repetição. C10 combina contagem, listas e verificação de casos-limite.
+```mermaid
+flowchart TD
+    C1["C1 · Interpretação de enunciados"] --> C2["C2 · Entradas, saídas e casos de teste"]
+    C2 --> C3["C3 · Variáveis e operações"]
+    C3 --> C4["C4 · Condicionais e comparações"]
+    C3 --> C5["C5 · Laços de repetição"]
+    C4 --> C6["C6 · Contadores e acumuladores"]
+    C5 --> C6
+    C5 --> C7["C7 · Listas e percursos"]
+    C4 --> C8["C8 · Teste de mesa"]
+    C5 --> C8
+    C2 --> C9["C9 · Casos-limite e validação"]
+    C8 --> C9
+    C6 --> C10["C10 · Resolução de problema combinado"]
+    C7 --> C10
+    C9 --> C10
+```
 
 ## 3. Catálogo de exercícios
 
